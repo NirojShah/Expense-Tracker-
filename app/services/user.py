@@ -1,0 +1,20 @@
+from app.models.user import User
+from app.repositories.user import UserRepository
+
+
+class UserService:
+    def __init__(self, repository: UserRepository) -> None:
+        self._repository = repository
+
+    def create_user(self, name: str, email: str) -> User:
+        normalized_email = email.strip().lower()
+        if self._repository.get_by_email(normalized_email):
+            raise ValueError("A user with this email already exists.")
+
+        return self._repository.create(name=name.strip(), email=normalized_email)
+
+    def get_user(self, user_id: int) -> User:
+        user = self._repository.get_by_id(user_id)
+        if user is None:
+            raise LookupError("User not found.")
+        return user
