@@ -5,6 +5,14 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def get_ai_provider_name() -> str:
+    provider_name = os.getenv("AI_PROVIDER")
+    if not provider_name:
+        raise RuntimeError("AI_PROVIDER must be set before using an AI provider.")
+
+    return provider_name.strip().lower()
+
+
 def get_database_url() -> str:
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
