@@ -8,7 +8,8 @@ and agent integrations are intentionally not included yet.
 1. Create a PostgreSQL database named `expense_tracker`.
 2. Install dependencies with `pip install -r requirements.txt`.
 3. Copy `.env.example` to `.env`, set `DATABASE_URL` to your PostgreSQL
-   connection string, and set `AUTH_SECRET_KEY` to a long random secret.
+   connection string, set `AUTH_SECRET_KEY` to a long random secret, and set
+   `AI_PROVIDER` to `gemini`, `openai`, or `anthropic`.
 4. Start the API with `uvicorn app.main:app --reload`.
 
 The health endpoint is available at `/health`.
