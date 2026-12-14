@@ -22,3 +22,21 @@ class GmailReaderService:
         self._app_password = app_password
         self._imap_host = imap_host
         self._connection: imaplib.IMAP4_SSL | None = None
+
+    def connect(self) -> imaplib.IMAP4_SSL:
+        connection = imaplib.IMAP4_SSL(self._imap_host)
+        login_status, _ = connection.login(
+            self._email_address,
+            self._app_password,
+        )
+        if login_status != "OK":
+            connection.shutdown()
+            raise RuntimeError("Gmail login failed.")
+
+        select_status, _ = connection.select("INBOX")
+        if select_status != "OK":
+            connection.shutdown()
+            raise RuntimeError("Gmail inbox selection failed.")
+
+        self._connection = connection
+        return connection
