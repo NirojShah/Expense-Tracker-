@@ -49,3 +49,33 @@ class GmailReaderService:
             raise RuntimeError("Gmail message search failed.")
 
         return data[0].split()
+
+    def read_bank_emails(
+        self,
+        bank_addresses: Iterable[str],
+    ) -> list[dict[str, str]]:
+        emails: list[dict[str, str]] = []
+
+        try:
+            connection = self._connection or self.connect()
+            message_ids = self.fetch_message_ids(bank_addresses)
+
+            for message_id in message_ids:
+                status, data = connection.fetch(message_id, "(RFC822)")
+                if status != "OK":
+                    raise RuntimeError("Gmail message fetch failed.")
+
+                response = data[0]
+                if not isinstance(response, tuple) or not isinstance(
+                    response[1],
+                    bytes,
+                ):
+                    raise RuntimeError("Gmail returned an invalid message.")
+
+                emails.append(parse_email_message(response[1]))
+        finally:
+            if self._connection is not None:
+                self._connection.logout()
+                self._connection = None
+
+        return emails
