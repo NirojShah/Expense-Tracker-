@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from email.header import decode_header, make_header
 
 
 def normalize_email_addresses(addresses: Iterable[str]) -> tuple[str, ...]:
@@ -25,3 +26,10 @@ def build_imap_sender_query(addresses: Iterable[str]) -> str:
         query = f'(OR FROM "{address}" {query})'
 
     return query
+
+
+def decode_mime_header(value: str | None) -> str:
+    if not value:
+        return ""
+
+    return str(make_header(decode_header(value)))
