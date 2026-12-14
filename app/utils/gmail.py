@@ -15,3 +15,13 @@ def normalize_email_addresses(addresses: Iterable[str]) -> tuple[str, ...]:
         raise ValueError("At least one email address is required.")
 
     return tuple(normalized_addresses)
+
+
+def build_imap_sender_query(addresses: Iterable[str]) -> str:
+    normalized_addresses = normalize_email_addresses(addresses)
+    query = f'FROM "{normalized_addresses[-1]}"'
+
+    for address in reversed(normalized_addresses[:-1]):
+        query = f'(OR FROM "{address}" {query})'
+
+    return query
