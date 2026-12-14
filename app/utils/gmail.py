@@ -1,5 +1,7 @@
 from collections.abc import Iterable
 from email.header import decode_header, make_header
+from email import policy
+from email.parser import BytesParser
 
 
 def normalize_email_addresses(addresses: Iterable[str]) -> tuple[str, ...]:
@@ -33,3 +35,16 @@ def decode_mime_header(value: str | None) -> str:
         return ""
 
     return str(make_header(decode_header(value)))
+
+
+def parse_email_message(raw_message: bytes) -> dict[str, str]:
+    message = BytesParser(policy=policy.default).parsebytes(raw_message)
+    body_part = message.get_body(preferencelist=("plain", "html"))
+    body = body_part.get_content() if body_part is not None else ""
+
+    return {
+        "sender": decode_mime_header(message.get("From")),
+        "subject": decode_mime_header(message.get("Subject")),
+        "date": decode_mime_header(message.get("Date")),
+        "body": body,
+    }
