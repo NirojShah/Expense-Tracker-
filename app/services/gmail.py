@@ -40,3 +40,12 @@ class GmailReaderService:
 
         self._connection = connection
         return connection
+
+    def fetch_message_ids(self, bank_addresses: Iterable[str]) -> list[bytes]:
+        connection = self._connection or self.connect()
+        query = build_imap_sender_query(bank_addresses)
+        status, data = connection.search(None, query)
+        if status != "OK":
+            raise RuntimeError("Gmail message search failed.")
+
+        return data[0].split()
