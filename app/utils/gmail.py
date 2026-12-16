@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterable
 from email.header import decode_header, make_header
 from email import policy
@@ -20,12 +21,36 @@ def normalize_email_addresses(addresses: Iterable[str]) -> tuple[str, ...]:
     return tuple(normalized_addresses)
 
 
-def build_imap_sender_query(addresses: Iterable[str]) -> str:
-    normalized_addresses = normalize_email_addresses(addresses)
-    query = f'FROM "{normalized_addresses[-1]}"'
+def normalize_email_domains(domains: Iterable[str]) -> tuple[str, ...]:
+    normalized_domains: list[str] = []
 
-    for address in reversed(normalized_addresses[:-1]):
-        query = f'(OR FROM "{address}" {query})'
+    for domain in domains:
+        normalized = domain.strip().lower().lstrip("@")
+        labels = normalized.split(".")
+        if (
+            not normalized
+            or len(labels) < 2
+            or not all(
+                re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", label)
+                for label in labels
+            )
+        ):
+            raise ValueError(f"Invalid email domain: {domain!r}")
+        if normalized not in normalized_domains:
+            normalized_domains.append(normalized)
+
+    if not normalized_domains:
+        raise ValueError("At least one email domain is required.")
+
+    return tuple(normalized_domains)
+
+
+def build_imap_sender_query(domains: Iterable[str]) -> str:
+    normalized_domains = normalize_email_domains(domains)
+    query = f'FROM "@{normalized_domains[-1]}"'
+
+    for domain in reversed(normalized_domains[:-1]):
+        query = f'(OR FROM "@{domain}" {query})'
 
     return query
 

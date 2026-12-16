@@ -2,7 +2,12 @@ import os
 import unittest
 from unittest.mock import patch
 
-from app.core.config import get_ai_provider_name, get_database_url
+from app.core.config import (
+    get_ai_provider_name,
+    get_bank_domains,
+    get_database_url,
+    get_gmail_credentials,
+)
 
 
 class DatabaseConfigTests(unittest.TestCase):
@@ -35,6 +40,35 @@ class AIProviderConfigTests(unittest.TestCase):
             os.environ.pop("AI_PROVIDER", None)
             with self.assertRaises(RuntimeError):
                 get_ai_provider_name()
+
+
+class GmailConfigTests(unittest.TestCase):
+    def test_resolves_bank_aliases_and_accepts_sender_domains(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"BANKS": "hdfc, idfc, axis, alerts.example.com"},
+        ):
+            self.assertEqual(
+                get_bank_domains(),
+                (
+                    "hdfcbank.com",
+                    "idfcfirstbank.com",
+                    "axisbank.com",
+                    "alerts.example.com",
+                ),
+            )
+
+    def test_rejects_unknown_bank_alias(self) -> None:
+        with patch.dict(os.environ, {"BANKS": "unknown"}):
+            with self.assertRaises(ValueError):
+                get_bank_domains()
+
+    def test_requires_gmail_credentials(self) -> None:
+        with patch.dict(os.environ):
+            os.environ.pop("GMAIL_EMAIL", None)
+            os.environ.pop("GMAIL_APP_PASSWORD", None)
+            with self.assertRaises(RuntimeError):
+                get_gmail_credentials()
 
 
 if __name__ == "__main__":
