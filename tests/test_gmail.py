@@ -1,0 +1,101 @@
+import unittest
+from datetime import date
+from decimal import Decimal
+from unittest.mock import Mock
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from app.models.bank_summary import DailyBankSummary
+from app.repositories.bank_summary import BankSummaryRepository
+from app.services.bank_summary import (
+    BankSummaryService,
+    parse_bank_transaction,
+    sum_bank_transactions,
+)
+from app.utils.gmail import build_imap_sender_query, normalize_email_domains
+
+
+class GmailSearchTests(unittest.TestCase):
+    def test_builds_sender_query_from_multiple_domains(self) -> None:
+        self.assertEqual(
+            build_imap_sender_query(("hdfcbank.com", "axisbank.com")),
+            '(OR FROM "@hdfcbank.com" FROM "@axisbank.com")',
+        )
+
+    def test_normalizes_and_deduplicates_domains(self) -> None:
+        self.assertEqual(
+            normalize_email_domains((" @HDFCBank.com ", "hdfcbank.com")),
+            ("hdfcbank.com",),
+        )
+
+    def test_rejects_invalid_domains(self) -> None:
+        with self.assertRaises(ValueError):
+            normalize_email_domains(("invalid@@domain.com",))
+
+
+class BankTransactionParsingTests(unittest.TestCase):
+    def test_sums_debit_and_credit_emails(self) -> None:
+        debit_credit = sum_bank_transactions(
+            [
+                {"subject": "Amount debited", "body": "INR 1,250.50"},
+                {"subject": "Amount credited", "body": "Rs. 750.00"},
+                {"subject": "Monthly statement", "body": "No transaction"},
+            ]
+        )
+
+        self.assertEqual(debit_credit, (Decimal("1250.50"), Decimal("750.00")))
+
+    def test_rejects_ambiguous_transaction_direction(self) -> None:
+        with self.assertRaisesRegex(ValueError, "both debit and credit"):
+            parse_bank_transaction(
+                {
+                    "subject": "Amount credited and debited",
+                    "body": "INR 250.00",
+                }
+            )
+
+    def test_rejects_transaction_without_amount(self) -> None:
+        with self.assertRaisesRegex(ValueError, "recognizable amount"):
+            parse_bank_transaction(
+                {"subject": "Your account was debited", "body": "Transaction completed"}
+            )
+
+
+class BankSummaryCacheTests(unittest.TestCase):
+    def test_same_date_rerun_returns_persisted_totals_without_reading_gmail(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        DailyBankSummary.__table__.create(engine)
+        reader = Mock()
+        reader.read_bank_emails.return_value = [
+            {"subject": "Amount debited", "body": "INR 500.00"},
+            {"subject": "Amount credited", "body": "INR 200.00"},
+        ]
+        reader_factory = Mock(return_value=reader)
+        fetch_date = date(2026, 12, 16)
+
+        with Session(engine) as first_session:
+            first_result = BankSummaryService(
+                BankSummaryRepository(first_session),
+                reader_factory,
+                ("hdfcbank.com", "axisbank.com"),
+            ).get_or_fetch_for_date(fetch_date)
+
+        with Session(engine) as second_session:
+            cached_result = BankSummaryService(
+                BankSummaryRepository(second_session),
+                reader_factory,
+                ("hdfcbank.com", "axisbank.com"),
+            ).get_or_fetch_for_date(fetch_date)
+
+        self.assertEqual(first_result.debit, Decimal("500.00"))
+        self.assertEqual(first_result.credit, Decimal("200.00"))
+        self.assertEqual(cached_result.fetch_date, fetch_date)
+        reader_factory.assert_called_once()
+        reader.read_bank_emails.assert_called_once_with(
+            ("hdfcbank.com", "axisbank.com")
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

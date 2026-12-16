@@ -41,9 +41,9 @@ class GmailReaderService:
         self._connection = connection
         return connection
 
-    def fetch_message_ids(self, bank_addresses: Iterable[str]) -> list[bytes]:
+    def fetch_message_ids(self, bank_domains: Iterable[str]) -> list[bytes]:
         connection = self._connection or self.connect()
-        query = build_imap_sender_query(bank_addresses)
+        query = build_imap_sender_query(bank_domains)
         status, data = connection.search(None, query)
         if status != "OK":
             raise RuntimeError("Gmail message search failed.")
@@ -52,13 +52,13 @@ class GmailReaderService:
 
     def read_bank_emails(
         self,
-        bank_addresses: Iterable[str],
+        bank_domains: Iterable[str],
     ) -> list[dict[str, str]]:
         emails: list[dict[str, str]] = []
 
         try:
             connection = self._connection or self.connect()
-            message_ids = self.fetch_message_ids(bank_addresses)
+            message_ids = self.fetch_message_ids(bank_domains)
 
             for message_id in message_ids:
                 status, data = connection.fetch(message_id, "(RFC822)")
