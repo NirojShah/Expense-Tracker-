@@ -57,6 +57,20 @@ class GmailReaderTests(unittest.TestCase):
         connection.login.assert_called_once_with("test@gmail.com", "secret")
         connection.select.assert_called_once_with("INBOX")
 
+    def test_connect_shuts_down_after_login_failure(self) -> None:
+        connection = Mock()
+        connection.login.return_value = ("NO", [])
+
+        with patch(
+            "app.services.gmail.imaplib.IMAP4_SSL",
+            return_value=connection,
+        ):
+            reader = GmailReaderService("test@gmail.com", "secret")
+            with self.assertRaisesRegex(RuntimeError, "login failed"):
+                reader.connect()
+
+        connection.shutdown.assert_called_once_with()
+
 
 class BankTransactionParsingTests(unittest.TestCase):
     def test_sums_debit_and_credit_emails(self) -> None:
