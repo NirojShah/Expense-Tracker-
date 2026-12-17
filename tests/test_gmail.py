@@ -86,6 +86,20 @@ class GmailReaderTests(unittest.TestCase):
 
         connection.shutdown.assert_called_once_with()
 
+    def test_fetch_message_ids_returns_search_results(self) -> None:
+        connection = Mock()
+        connection.search.return_value = ("OK", [b"10 20"])
+        reader = GmailReaderService("test@gmail.com", "secret")
+        reader._connection = connection
+
+        message_ids = reader.fetch_message_ids(("hdfcbank.com",))
+
+        self.assertEqual(message_ids, [b"10", b"20"])
+        connection.search.assert_called_once_with(
+            None,
+            'FROM "@hdfcbank.com"',
+        )
+
 
 class BankTransactionParsingTests(unittest.TestCase):
     def test_sums_debit_and_credit_emails(self) -> None:
