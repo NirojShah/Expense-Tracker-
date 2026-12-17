@@ -40,6 +40,23 @@ class GmailReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "app password"):
             GmailReaderService("test@gmail.com", "")
 
+    def test_connect_logs_in_and_selects_inbox(self) -> None:
+        connection = Mock()
+        connection.login.return_value = ("OK", [])
+        connection.select.return_value = ("OK", [])
+
+        with patch(
+            "app.services.gmail.imaplib.IMAP4_SSL",
+            return_value=connection,
+        ) as imap:
+            reader = GmailReaderService("Test@Gmail.com", "secret")
+            result = reader.connect()
+
+        self.assertIs(result, connection)
+        imap.assert_called_once_with("imap.gmail.com")
+        connection.login.assert_called_once_with("test@gmail.com", "secret")
+        connection.select.assert_called_once_with("INBOX")
+
 
 class BankTransactionParsingTests(unittest.TestCase):
     def test_sums_debit_and_credit_emails(self) -> None:
