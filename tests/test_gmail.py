@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from decimal import Decimal
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -13,6 +13,7 @@ from app.services.bank_summary import (
     parse_bank_transaction,
     sum_bank_transactions,
 )
+from app.services.gmail import GmailReaderService
 from app.utils.gmail import build_imap_sender_query, normalize_email_domains
 
 
@@ -32,6 +33,12 @@ class GmailSearchTests(unittest.TestCase):
     def test_rejects_invalid_domains(self) -> None:
         with self.assertRaises(ValueError):
             normalize_email_domains(("invalid@@domain.com",))
+
+
+class GmailReaderTests(unittest.TestCase):
+    def test_requires_app_password(self) -> None:
+        with self.assertRaisesRegex(ValueError, "app password"):
+            GmailReaderService("test@gmail.com", "")
 
 
 class BankTransactionParsingTests(unittest.TestCase):
