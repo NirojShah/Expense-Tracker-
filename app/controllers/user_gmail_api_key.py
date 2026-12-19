@@ -104,3 +104,20 @@ def update_gmail_api_key(
         ) from error
 
     return GmailApiKeyResponse.model_validate(credential)
+
+
+@router.delete(
+    "/{user_id}/gmail-api-key",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_gmail_api_key(
+    user_id: int,
+    service: UserGmailApiKeyService = Depends(get_user_gmail_api_key_service),
+) -> None:
+    try:
+        service.delete_gmail_api_key(user_id)
+    except LookupError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error),
+        ) from error
