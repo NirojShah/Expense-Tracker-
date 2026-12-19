@@ -1,0 +1,28 @@
+from app.models.user_gmail_api_key import UserGmailApiKey
+from app.repositories.user import UserRepository
+from app.repositories.user_gmail_api_key import UserGmailApiKeyRepository
+
+
+class UserGmailApiKeyService:
+    def __init__(
+        self,
+        repository: UserGmailApiKeyRepository,
+        user_repository: UserRepository,
+    ) -> None:
+        self._repository = repository
+        self._user_repository = user_repository
+
+    def create_gmail_api_key(
+        self,
+        user_id: int,
+        api_key: str,
+    ) -> UserGmailApiKey:
+        normalized_api_key = api_key.strip()
+        if not normalized_api_key:
+            raise ValueError("A Gmail API key is required.")
+        if self._user_repository.get_by_id(user_id) is None:
+            raise LookupError("User not found.")
+        if self._repository.get_by_user_id(user_id) is not None:
+            raise ValueError("A Gmail API key already exists for this user.")
+
+        return self._repository.create(user_id, normalized_api_key)

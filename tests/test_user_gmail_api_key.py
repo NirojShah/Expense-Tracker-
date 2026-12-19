@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -6,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.models.user import User
 from app.models.user_gmail_api_key import UserGmailApiKey
 from app.repositories.user_gmail_api_key import UserGmailApiKeyRepository
+from app.services.user_gmail_api_key import UserGmailApiKeyService
 
 
 class UserGmailApiKeyRepositoryTests(unittest.TestCase):
@@ -26,6 +28,24 @@ class UserGmailApiKeyRepositoryTests(unittest.TestCase):
             self.assertEqual(credential.user_id, 1)
             self.assertEqual(credential.api_key, "secret")
         engine.dispose()
+
+
+class UserGmailApiKeyServiceTests(unittest.TestCase):
+    def test_create_gmail_api_key(self) -> None:
+        repository = Mock()
+        repository.get_by_user_id.return_value = None
+        credential = UserGmailApiKey(user_id=1, api_key="secret")
+        repository.create.return_value = credential
+        user_repository = Mock()
+        user_repository.get_by_id.return_value = Mock()
+
+        result = UserGmailApiKeyService(
+            repository,
+            user_repository,
+        ).create_gmail_api_key(user_id=1, api_key=" secret ")
+
+        self.assertIs(result, credential)
+        repository.create.assert_called_once_with(1, "secret")
 
     def test_get_by_user_id(self) -> None:
         engine = create_engine("sqlite:///:memory:")
