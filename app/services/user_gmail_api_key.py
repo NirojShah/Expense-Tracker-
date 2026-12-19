@@ -26,3 +26,12 @@ class UserGmailApiKeyService:
             raise ValueError("A Gmail API key already exists for this user.")
 
         return self._repository.create(user_id, normalized_api_key)
+
+    def get_gmail_api_key(self, user_id: int) -> UserGmailApiKey:
+        if self._user_repository.get_by_id(user_id) is None:
+            raise LookupError("User not found.")
+
+        credential = self._repository.get_by_user_id(user_id)
+        if credential is None:
+            raise LookupError("Gmail API key not found.")
+        return credential
