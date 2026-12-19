@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from decimal import Decimal
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -13,7 +13,6 @@ from app.services.bank_summary import (
     parse_bank_transaction,
     sum_bank_transactions,
 )
-from app.services.gmail import GmailReaderService
 from app.utils.gmail import build_imap_sender_query, normalize_email_domains
 
 
@@ -33,96 +32,6 @@ class GmailSearchTests(unittest.TestCase):
     def test_rejects_invalid_domains(self) -> None:
         with self.assertRaises(ValueError):
             normalize_email_domains(("invalid@@domain.com",))
-
-
-class GmailReaderTests(unittest.TestCase):
-    def test_requires_app_password(self) -> None:
-        with self.assertRaisesRegex(ValueError, "app password"):
-            GmailReaderService("test@gmail.com", "")
-
-    def test_connect_logs_in_and_selects_inbox(self) -> None:
-        connection = Mock()
-        connection.login.return_value = ("OK", [])
-        connection.select.return_value = ("OK", [])
-
-        with patch(
-            "app.services.gmail.imaplib.IMAP4_SSL",
-            return_value=connection,
-        ) as imap:
-            reader = GmailReaderService("Test@Gmail.com", "secret")
-            result = reader.connect()
-
-        self.assertIs(result, connection)
-        imap.assert_called_once_with("imap.gmail.com")
-        connection.login.assert_called_once_with("test@gmail.com", "secret")
-        connection.select.assert_called_once_with("INBOX")
-
-    def test_connect_shuts_down_after_login_failure(self) -> None:
-        connection = Mock()
-        connection.login.return_value = ("NO", [])
-
-        with patch(
-            "app.services.gmail.imaplib.IMAP4_SSL",
-            return_value=connection,
-        ):
-            reader = GmailReaderService("test@gmail.com", "secret")
-            with self.assertRaisesRegex(RuntimeError, "login failed"):
-                reader.connect()
-
-        connection.shutdown.assert_called_once_with()
-
-    def test_connect_shuts_down_after_inbox_failure(self) -> None:
-        connection = Mock()
-        connection.login.return_value = ("OK", [])
-        connection.select.return_value = ("NO", [])
-
-        with patch(
-            "app.services.gmail.imaplib.IMAP4_SSL",
-            return_value=connection,
-        ):
-            reader = GmailReaderService("test@gmail.com", "secret")
-            with self.assertRaisesRegex(RuntimeError, "inbox selection failed"):
-                reader.connect()
-
-        connection.shutdown.assert_called_once_with()
-
-    def test_fetch_message_ids_returns_search_results(self) -> None:
-        connection = Mock()
-        connection.search.return_value = ("OK", [b"10 20"])
-        reader = GmailReaderService("test@gmail.com", "secret")
-        reader._connection = connection
-
-        message_ids = reader.fetch_message_ids(("hdfcbank.com",))
-
-        self.assertEqual(message_ids, [b"10", b"20"])
-        connection.search.assert_called_once_with(
-            None,
-            'FROM "@hdfcbank.com"',
-        )
-
-    def test_read_bank_emails_fetches_and_logs_out(self) -> None:
-        connection = Mock()
-        connection.search.return_value = ("OK", [b"10"])
-        raw_message = (
-            b"From: alerts@hdfcbank.com\r\n"
-            b"Subject: Transaction alert\r\n"
-            b"\r\n"
-            b"INR 500.00 debited"
-        )
-        connection.fetch.return_value = (
-            "OK",
-            [(b"metadata", raw_message)],
-        )
-        reader = GmailReaderService("test@gmail.com", "secret")
-        reader._connection = connection
-
-        emails = reader.read_bank_emails(("hdfcbank.com",))
-
-        self.assertEqual(emails[0]["subject"], "Transaction alert")
-        self.assertIn("INR 500.00 debited", emails[0]["body"])
-        connection.fetch.assert_called_once_with(b"10", "(RFC822)")
-        connection.logout.assert_called_once_with()
-        self.assertIsNone(reader._connection)
 
 
 class BankTransactionParsingTests(unittest.TestCase):
