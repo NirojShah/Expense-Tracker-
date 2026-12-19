@@ -61,6 +61,21 @@ class UserGmailApiKeyServiceTests(unittest.TestCase):
 
         self.assertIs(result, credential)
 
+    def test_update_gmail_api_key(self) -> None:
+        repository = Mock()
+        credential = UserGmailApiKey(user_id=1, api_key="new-secret")
+        repository.update.return_value = credential
+        user_repository = Mock()
+        user_repository.get_by_id.return_value = Mock()
+
+        result = UserGmailApiKeyService(
+            repository,
+            user_repository,
+        ).update_gmail_api_key(user_id=1, api_key=" new-secret ")
+
+        self.assertIs(result, credential)
+        repository.update.assert_called_once_with(1, "new-secret")
+
     def test_get_by_user_id(self) -> None:
         engine = create_engine("sqlite:///:memory:")
         User.__table__.create(engine)

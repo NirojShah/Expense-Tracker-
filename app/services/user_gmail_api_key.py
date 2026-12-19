@@ -35,3 +35,19 @@ class UserGmailApiKeyService:
         if credential is None:
             raise LookupError("Gmail API key not found.")
         return credential
+
+    def update_gmail_api_key(
+        self,
+        user_id: int,
+        api_key: str,
+    ) -> UserGmailApiKey:
+        normalized_api_key = api_key.strip()
+        if not normalized_api_key:
+            raise ValueError("A Gmail API key is required.")
+        if self._user_repository.get_by_id(user_id) is None:
+            raise LookupError("User not found.")
+
+        credential = self._repository.update(user_id, normalized_api_key)
+        if credential is None:
+            raise LookupError("Gmail API key not found.")
+        return credential
