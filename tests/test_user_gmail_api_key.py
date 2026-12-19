@@ -13,6 +13,7 @@ from app.controllers.user_gmail_api_key import (
     GmailApiKeyCreate,
     create_gmail_api_key,
     get_gmail_api_key,
+    update_gmail_api_key,
 )
 
 
@@ -132,6 +133,26 @@ class UserGmailApiKeyControllerTests(unittest.TestCase):
 
         self.assertEqual(response.user_id, 1)
         service.get_gmail_api_key.assert_called_once_with(1)
+
+    def test_update_gmail_api_key(self) -> None:
+        now = datetime.now()
+        credential = UserGmailApiKey(
+            user_id=1,
+            api_key="new-secret",
+            created_at=now,
+            updated_at=now,
+        )
+        service = Mock()
+        service.update_gmail_api_key.return_value = credential
+
+        response = update_gmail_api_key(
+            user_id=1,
+            data=GmailApiKeyCreate(api_key="new-secret"),
+            service=service,
+        )
+
+        self.assertEqual(response.user_id, 1)
+        service.update_gmail_api_key.assert_called_once_with(1, "new-secret")
 
     def test_get_by_user_id(self) -> None:
         engine = create_engine("sqlite:///:memory:")

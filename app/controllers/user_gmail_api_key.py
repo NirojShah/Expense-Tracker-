@@ -79,3 +79,28 @@ def get_gmail_api_key(
         ) from error
 
     return GmailApiKeyResponse.model_validate(credential)
+
+
+@router.put(
+    "/{user_id}/gmail-api-key",
+    response_model=GmailApiKeyResponse,
+)
+def update_gmail_api_key(
+    user_id: int,
+    data: GmailApiKeyCreate,
+    service: UserGmailApiKeyService = Depends(get_user_gmail_api_key_service),
+) -> GmailApiKeyResponse:
+    try:
+        credential = service.update_gmail_api_key(user_id, data.api_key)
+    except LookupError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error),
+        ) from error
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(error),
+        ) from error
+
+    return GmailApiKeyResponse.model_validate(credential)
