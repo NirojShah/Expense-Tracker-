@@ -42,6 +42,22 @@ class UserGmailApiKeyRepositoryTests(unittest.TestCase):
             self.assertIsNotNone(credential)
             self.assertEqual(credential.api_key, "secret")
 
+    def test_update(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            session.add(User(name="Test User", email="test@example.com"))
+            session.commit()
+            repository = UserGmailApiKeyRepository(session)
+            repository.create(user_id=1, api_key="old-secret")
+
+            credential = repository.update(user_id=1, api_key="new-secret")
+
+            self.assertIsNotNone(credential)
+            self.assertEqual(credential.api_key, "new-secret")
+
 
 if __name__ == "__main__":
     unittest.main()

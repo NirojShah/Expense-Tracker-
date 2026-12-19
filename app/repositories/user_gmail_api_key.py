@@ -20,3 +20,13 @@ class UserGmailApiKeyRepository:
             UserGmailApiKey.user_id == user_id
         )
         return self._session.scalar(statement)
+
+    def update(self, user_id: int, api_key: str) -> UserGmailApiKey | None:
+        credential = self.get_by_user_id(user_id)
+        if credential is None:
+            return None
+
+        credential.api_key = api_key
+        self._session.commit()
+        self._session.refresh(credential)
+        return credential
