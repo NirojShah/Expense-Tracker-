@@ -25,3 +25,7 @@ return the saved totals without fetching or recalculating the emails. The
 summary table is created automatically when the endpoint is first called.
 Transaction extraction uses generic currency-amount and debit/credit keywords,
 so bank-specific email formats may need adjustments.
+
+`POST`, `GET`, `PUT`, and `DELETE /users/{user_id}/gmail-api-key` manage a
+Gmail API key for one user. The API key is accepted by create and update
+requests, but it is not included in responses.
