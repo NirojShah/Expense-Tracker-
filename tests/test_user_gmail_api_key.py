@@ -1,0 +1,218 @@
+import unittest
+from datetime import datetime
+from unittest.mock import Mock
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from app.models.user import User
+from app.models.user_gmail_api_key import UserGmailApiKey
+from app.repositories.user_gmail_api_key import UserGmailApiKeyRepository
+from app.services.user_gmail_api_key import UserGmailApiKeyService
+from app.controllers.user_gmail_api_key import (
+    GmailApiKeyCreate,
+    create_gmail_api_key,
+    delete_gmail_api_key,
+    get_gmail_api_key,
+    update_gmail_api_key,
+)
+
+
+class UserGmailApiKeyRepositoryTests(unittest.TestCase):
+    def test_create(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            session.add(User(name="Test User", email="test@example.com"))
+            session.commit()
+
+            credential = UserGmailApiKeyRepository(session).create(
+                user_id=1,
+                api_key="secret",
+            )
+
+            self.assertEqual(credential.user_id, 1)
+            self.assertEqual(credential.api_key, "secret")
+        engine.dispose()
+
+
+class UserGmailApiKeyServiceTests(unittest.TestCase):
+    def test_create_gmail_api_key(self) -> None:
+        repository = Mock()
+        repository.get_by_user_id.return_value = None
+        credential = UserGmailApiKey(user_id=1, api_key="secret")
+        repository.create.return_value = credential
+        user_repository = Mock()
+        user_repository.get_by_id.return_value = Mock()
+
+        result = UserGmailApiKeyService(
+            repository,
+            user_repository,
+        ).create_gmail_api_key(user_id=1, api_key=" secret ")
+
+        self.assertIs(result, credential)
+        repository.create.assert_called_once_with(1, "secret")
+
+    def test_get_gmail_api_key(self) -> None:
+        repository = Mock()
+        credential = UserGmailApiKey(user_id=1, api_key="secret")
+        repository.get_by_user_id.return_value = credential
+        user_repository = Mock()
+        user_repository.get_by_id.return_value = Mock()
+
+        result = UserGmailApiKeyService(
+            repository,
+            user_repository,
+        ).get_gmail_api_key(user_id=1)
+
+        self.assertIs(result, credential)
+
+    def test_update_gmail_api_key(self) -> None:
+        repository = Mock()
+        credential = UserGmailApiKey(user_id=1, api_key="new-secret")
+        repository.update.return_value = credential
+        user_repository = Mock()
+        user_repository.get_by_id.return_value = Mock()
+
+        result = UserGmailApiKeyService(
+            repository,
+            user_repository,
+        ).update_gmail_api_key(user_id=1, api_key=" new-secret ")
+
+        self.assertIs(result, credential)
+        repository.update.assert_called_once_with(1, "new-secret")
+
+    def test_delete_gmail_api_key(self) -> None:
+        repository = Mock()
+        repository.delete.return_value = True
+        user_repository = Mock()
+        user_repository.get_by_id.return_value = Mock()
+
+        UserGmailApiKeyService(
+            repository,
+            user_repository,
+        ).delete_gmail_api_key(user_id=1)
+
+        repository.delete.assert_called_once_with(1)
+
+
+class UserGmailApiKeyControllerTests(unittest.TestCase):
+    def test_create_gmail_api_key(self) -> None:
+        now = datetime.now()
+        credential = UserGmailApiKey(
+            user_id=1,
+            api_key="secret",
+            created_at=now,
+            updated_at=now,
+        )
+        service = Mock()
+        service.create_gmail_api_key.return_value = credential
+
+        response = create_gmail_api_key(
+            user_id=1,
+            data=GmailApiKeyCreate(api_key="secret"),
+            service=service,
+        )
+
+        self.assertEqual(response.user_id, 1)
+        service.create_gmail_api_key.assert_called_once_with(1, "secret")
+
+    def test_get_gmail_api_key(self) -> None:
+        now = datetime.now()
+        credential = UserGmailApiKey(
+            user_id=1,
+            api_key="secret",
+            created_at=now,
+            updated_at=now,
+        )
+        service = Mock()
+        service.get_gmail_api_key.return_value = credential
+
+        response = get_gmail_api_key(user_id=1, service=service)
+
+        self.assertEqual(response.user_id, 1)
+        service.get_gmail_api_key.assert_called_once_with(1)
+
+    def test_update_gmail_api_key(self) -> None:
+        now = datetime.now()
+        credential = UserGmailApiKey(
+            user_id=1,
+            api_key="new-secret",
+            created_at=now,
+            updated_at=now,
+        )
+        service = Mock()
+        service.update_gmail_api_key.return_value = credential
+
+        response = update_gmail_api_key(
+            user_id=1,
+            data=GmailApiKeyCreate(api_key="new-secret"),
+            service=service,
+        )
+
+        self.assertEqual(response.user_id, 1)
+        service.update_gmail_api_key.assert_called_once_with(1, "new-secret")
+
+    def test_delete_gmail_api_key(self) -> None:
+        service = Mock()
+
+        delete_gmail_api_key(user_id=1, service=service)
+
+        service.delete_gmail_api_key.assert_called_once_with(1)
+
+    def test_get_by_user_id(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            session.add(User(name="Test User", email="test@example.com"))
+            session.commit()
+            repository = UserGmailApiKeyRepository(session)
+            repository.create(user_id=1, api_key="secret")
+
+            credential = repository.get_by_user_id(1)
+
+            self.assertIsNotNone(credential)
+            self.assertEqual(credential.api_key, "secret")
+        engine.dispose()
+
+    def test_update(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            session.add(User(name="Test User", email="test@example.com"))
+            session.commit()
+            repository = UserGmailApiKeyRepository(session)
+            repository.create(user_id=1, api_key="old-secret")
+
+            credential = repository.update(user_id=1, api_key="new-secret")
+
+            self.assertIsNotNone(credential)
+            self.assertEqual(credential.api_key, "new-secret")
+        engine.dispose()
+
+    def test_delete(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            session.add(User(name="Test User", email="test@example.com"))
+            session.commit()
+            repository = UserGmailApiKeyRepository(session)
+            repository.create(user_id=1, api_key="secret")
+
+            deleted = repository.delete(user_id=1)
+
+            self.assertTrue(deleted)
+            self.assertIsNone(repository.get_by_user_id(1))
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    unittest.main()
