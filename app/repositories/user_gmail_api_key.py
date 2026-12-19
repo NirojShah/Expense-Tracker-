@@ -30,3 +30,12 @@ class UserGmailApiKeyRepository:
         self._session.commit()
         self._session.refresh(credential)
         return credential
+
+    def delete(self, user_id: int) -> bool:
+        credential = self.get_by_user_id(user_id)
+        if credential is None:
+            return False
+
+        self._session.delete(credential)
+        self._session.commit()
+        return True

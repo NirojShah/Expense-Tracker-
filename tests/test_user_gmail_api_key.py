@@ -25,6 +25,7 @@ class UserGmailApiKeyRepositoryTests(unittest.TestCase):
 
             self.assertEqual(credential.user_id, 1)
             self.assertEqual(credential.api_key, "secret")
+        engine.dispose()
 
     def test_get_by_user_id(self) -> None:
         engine = create_engine("sqlite:///:memory:")
@@ -41,6 +42,7 @@ class UserGmailApiKeyRepositoryTests(unittest.TestCase):
 
             self.assertIsNotNone(credential)
             self.assertEqual(credential.api_key, "secret")
+        engine.dispose()
 
     def test_update(self) -> None:
         engine = create_engine("sqlite:///:memory:")
@@ -57,6 +59,24 @@ class UserGmailApiKeyRepositoryTests(unittest.TestCase):
 
             self.assertIsNotNone(credential)
             self.assertEqual(credential.api_key, "new-secret")
+        engine.dispose()
+
+    def test_delete(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            session.add(User(name="Test User", email="test@example.com"))
+            session.commit()
+            repository = UserGmailApiKeyRepository(session)
+            repository.create(user_id=1, api_key="secret")
+
+            deleted = repository.delete(user_id=1)
+
+            self.assertTrue(deleted)
+            self.assertIsNone(repository.get_by_user_id(1))
+        engine.dispose()
 
 
 if __name__ == "__main__":
