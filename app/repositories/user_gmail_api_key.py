@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.user_gmail_api_key import UserGmailApiKey
@@ -13,3 +14,9 @@ class UserGmailApiKeyRepository:
         self._session.commit()
         self._session.refresh(credential)
         return credential
+
+    def get_by_user_id(self, user_id: int) -> UserGmailApiKey | None:
+        statement = select(UserGmailApiKey).where(
+            UserGmailApiKey.user_id == user_id
+        )
+        return self._session.scalar(statement)
