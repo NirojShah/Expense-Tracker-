@@ -36,6 +36,12 @@ class UserGmailApiKeyService:
             raise LookupError("Gmail API key not found.")
         return credential
 
+    def delete_gmail_api_key(self, user_id: int) -> None:
+        if self._user_repository.get_by_id(user_id) is None:
+            raise LookupError("User not found.")
+        if not self._repository.delete(user_id):
+            raise LookupError("Gmail API key not found.")
+
     def update_gmail_api_key(
         self,
         user_id: int,
