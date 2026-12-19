@@ -1,0 +1,15 @@
+from sqlalchemy.orm import Session
+
+from app.models.user_gmail_api_key import UserGmailApiKey
+
+
+class UserGmailApiKeyRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def create(self, user_id: int, api_key: str) -> UserGmailApiKey:
+        credential = UserGmailApiKey(user_id=user_id, api_key=api_key)
+        self._session.add(credential)
+        self._session.commit()
+        self._session.refresh(credential)
+        return credential
