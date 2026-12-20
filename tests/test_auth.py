@@ -1,6 +1,13 @@
 import unittest
+import base64
+import json
+from datetime import timedelta
 
-from app.core.auth import hash_password, verify_password
+from app.core.auth import (
+    create_access_token,
+    hash_password,
+    verify_password,
+)
 
 
 class PasswordHashTests(unittest.TestCase):
@@ -25,6 +32,27 @@ class PasswordHashTests(unittest.TestCase):
 
     def test_rejects_malformed_password_hash(self) -> None:
         self.assertFalse(verify_password("secret", "invalid"))
+
+
+class AccessTokenTests(unittest.TestCase):
+    def test_create_access_token(self) -> None:
+        token = create_access_token(
+            user_id=7,
+            secret="test-secret",
+            expires_delta=timedelta(minutes=5),
+        )
+
+        header_segment, payload_segment, signature_segment = token.split(".")
+        header = json.loads(
+            base64.urlsafe_b64decode(header_segment + "==")
+        )
+        payload = json.loads(
+            base64.urlsafe_b64decode(payload_segment + "==")
+        )
+        self.assertEqual(header, {"alg": "HS256", "typ": "JWT"})
+        self.assertEqual(payload["sub"], "7")
+        self.assertEqual(payload["exp"] - payload["iat"], 300)
+        self.assertTrue(signature_segment)
 
 
 if __name__ == "__main__":
