@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from app.core.auth import (
     create_access_token,
+    decode_access_token,
     hash_password,
     verify_password,
 )
@@ -53,6 +54,28 @@ class AccessTokenTests(unittest.TestCase):
         self.assertEqual(payload["sub"], "7")
         self.assertEqual(payload["exp"] - payload["iat"], 300)
         self.assertTrue(signature_segment)
+
+    def test_decode_access_token(self) -> None:
+        token = create_access_token(7, "test-secret")
+
+        self.assertEqual(decode_access_token(token, "test-secret"), 7)
+
+    def test_rejects_tampered_access_token(self) -> None:
+        token = create_access_token(7, "test-secret")
+        tampered_token = token[:-1] + ("A" if token[-1] != "A" else "B")
+
+        with self.assertRaisesRegex(ValueError, "Invalid access token"):
+            decode_access_token(tampered_token, "test-secret")
+
+    def test_rejects_expired_access_token(self) -> None:
+        token = create_access_token(
+            7,
+            "test-secret",
+            expires_delta=timedelta(seconds=-1),
+        )
+
+        with self.assertRaisesRegex(ValueError, "expired"):
+            decode_access_token(token, "test-secret")
 
 
 if __name__ == "__main__":

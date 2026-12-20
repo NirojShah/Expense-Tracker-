@@ -1,4 +1,5 @@
 import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -78,3 +79,45 @@ def create_access_token(
     ).digest()
     signature_segment = base64.urlsafe_b64encode(signature).decode().rstrip("=")
     return f"{signing_input}.{signature_segment}"
+
+
+def decode_access_token(token: str, secret: str) -> int:
+    try:
+        header_segment, payload_segment, signature_segment = token.split(".")
+        signing_input = f"{header_segment}.{payload_segment}"
+        signature = base64.urlsafe_b64decode(
+            signature_segment + "=" * (-len(signature_segment) % 4)
+        )
+        expected_signature = hmac.new(
+            secret.encode(),
+            signing_input.encode(),
+            hashlib.sha256,
+        ).digest()
+    except (binascii.Error, TypeError, ValueError):
+        raise ValueError("Invalid access token.") from None
+
+    if not hmac.compare_digest(signature, expected_signature):
+        raise ValueError("Invalid access token.")
+
+    try:
+        header = json.loads(
+            base64.urlsafe_b64decode(
+                header_segment + "=" * (-len(header_segment) % 4)
+            )
+        )
+        payload = json.loads(
+            base64.urlsafe_b64decode(
+                payload_segment + "=" * (-len(payload_segment) % 4)
+            )
+        )
+        if header.get("alg") != "HS256":
+            raise ValueError("Invalid access token.")
+        user_id = int(payload["sub"])
+        expires_at = int(payload["exp"])
+    except (binascii.Error, KeyError, TypeError, ValueError):
+        raise ValueError("Invalid access token.") from None
+
+    if expires_at <= int(time.time()):
+        raise ValueError("Access token has expired.")
+
+    return user_id
