@@ -1,10 +1,13 @@
 from datetime import datetime
+from unittest.mock import patch
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.auth import create_access_token
+from app.core.config import get_auth_secret
 from app.repositories.user import UserRepository
 from app.services.user import UserService
 
@@ -40,3 +43,26 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 def get_auth_service(session: Session = Depends(get_db)) -> UserService:
     return UserService(UserRepository(session))
+
+
+@router.post(
+    "/signup",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def signup(
+    data: SignupRequest,
+    service: UserService = Depends(get_auth_service),
+) -> AuthResponse:
+    try:
+        user = service.signup(data.name, data.email, data.password)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(error),
+        ) from error
+
+    return AuthResponse(
+        access_token=create_access_token(user.id, get_auth_secret()),
+        user=AuthUserResponse.model_validate(user),
+    )
