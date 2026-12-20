@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from app.core.config import (
     get_ai_provider_name,
+    get_auth_secret,
     get_bank_domains,
     get_database_url,
     get_gmail_credentials,
@@ -40,6 +41,18 @@ class AIProviderConfigTests(unittest.TestCase):
             os.environ.pop("AI_PROVIDER", None)
             with self.assertRaises(RuntimeError):
                 get_ai_provider_name()
+
+
+class AuthConfigTests(unittest.TestCase):
+    def test_returns_auth_secret(self) -> None:
+        with patch.dict(os.environ, {"AUTH_SECRET_KEY": "test-secret"}):
+            self.assertEqual(get_auth_secret(), "test-secret")
+
+    def test_requires_auth_secret(self) -> None:
+        with patch.dict(os.environ):
+            os.environ.pop("AUTH_SECRET_KEY", None)
+            with self.assertRaises(RuntimeError):
+                get_auth_secret()
 
 
 class GmailConfigTests(unittest.TestCase):
