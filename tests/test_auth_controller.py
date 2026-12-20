@@ -11,6 +11,7 @@ from app.controllers.auth import (
     login,
     signup,
 )
+from app.main import app
 from app.models.user import User
 
 
@@ -87,6 +88,12 @@ class AuthControllerTests(unittest.TestCase):
             "test@example.com",
             "secret-password",
         )
+
+    def test_auth_routes_are_registered(self) -> None:
+        paths = app.openapi()["paths"]
+
+        self.assertIn("/auth/signup", paths)
+        self.assertIn("/auth/login", paths)
 
 
 if __name__ == "__main__":
