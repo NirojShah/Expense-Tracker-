@@ -5,8 +5,10 @@ from unittest.mock import Mock
 
 from app.core.auth import decode_access_token
 from app.controllers.auth import (
+    LoginRequest,
     SignupRequest,
     get_auth_service,
+    login,
     signup,
 )
 from app.models.user import User
@@ -50,6 +52,38 @@ class AuthControllerTests(unittest.TestCase):
         self.assertEqual(response.user.email, "test@example.com")
         service.signup.assert_called_once_with(
             "Test User",
+            "test@example.com",
+            "secret-password",
+        )
+
+    def test_login(self) -> None:
+        user = User(
+            id=7,
+            name="Test User",
+            email="test@example.com",
+            created_at=datetime.now(),
+        )
+        service = Mock()
+        service.login.return_value = user
+
+        with patch(
+            "app.controllers.auth.get_auth_secret",
+            return_value="test-secret",
+        ):
+            response = login(
+                data=LoginRequest(
+                    email="test@example.com",
+                    password="secret-password",
+                ),
+                service=service,
+            )
+
+        self.assertEqual(decode_access_token(
+            response.access_token,
+            "test-secret",
+        ), 7)
+        self.assertEqual(response.user.email, "test@example.com")
+        service.login.assert_called_once_with(
             "test@example.com",
             "secret-password",
         )

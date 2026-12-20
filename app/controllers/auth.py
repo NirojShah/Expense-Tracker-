@@ -66,3 +66,22 @@ def signup(
         access_token=create_access_token(user.id, get_auth_secret()),
         user=AuthUserResponse.model_validate(user),
     )
+
+
+@router.post("/login", response_model=AuthResponse)
+def login(
+    data: LoginRequest,
+    service: UserService = Depends(get_auth_service),
+) -> AuthResponse:
+    try:
+        user = service.login(data.email, data.password)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(error),
+        ) from error
+
+    return AuthResponse(
+        access_token=create_access_token(user.id, get_auth_secret()),
+        user=AuthUserResponse.model_validate(user),
+    )
