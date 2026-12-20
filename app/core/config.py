@@ -33,6 +33,14 @@ def get_database_url() -> str:
     raise ValueError("DATABASE_URL must use PostgreSQL with the psycopg driver.")
 
 
+def get_auth_secret() -> str:
+    secret = os.getenv("AUTH_SECRET_KEY")
+    if not secret:
+        raise RuntimeError("AUTH_SECRET_KEY must be set before using authentication.")
+
+    return secret
+
+
 def get_gmail_credentials() -> tuple[str, str]:
     email_address = os.getenv("GMAIL_EMAIL")
     app_password = os.getenv("GMAIL_APP_PASSWORD")
