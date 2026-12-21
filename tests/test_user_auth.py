@@ -4,7 +4,7 @@ from unittest.mock import Mock
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.core.auth import verify_password
+from app.core.auth import hash_password, verify_password
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.user import UserService
@@ -50,6 +50,37 @@ class UserServiceTests(unittest.TestCase):
         self.assertTrue(
             verify_password("secret", create_kwargs["password_hash"])
         )
+
+    def test_login(self) -> None:
+        repository = Mock()
+        user = User(
+            name="Test User",
+            email="test@example.com",
+            password_hash=hash_password("secret"),
+        )
+        repository.get_by_email.return_value = user
+
+        result = UserService(repository).login(
+            email=" TEST@example.com ",
+            password="secret",
+        )
+
+        self.assertIs(result, user)
+        repository.get_by_email.assert_called_once_with("test@example.com")
+
+    def test_login_rejects_invalid_password(self) -> None:
+        repository = Mock()
+        repository.get_by_email.return_value = User(
+            name="Test User",
+            email="test@example.com",
+            password_hash=hash_password("secret"),
+        )
+
+        with self.assertRaisesRegex(ValueError, "Invalid email or password"):
+            UserService(repository).login(
+                email="test@example.com",
+                password="wrong",
+            )
 
 
 if __name__ == "__main__":

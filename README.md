@@ -18,6 +18,10 @@ The health endpoint is available at `/health`. The expense table model and
 database session dependency are ready for future API and business logic. Schema
 migrations are not configured in this initial foundation.
 
+`POST /auth/signup` creates a user and returns a bearer access token.
+`POST /auth/login` verifies the email and password and returns a bearer access
+token. Set `AUTH_SECRET_KEY` to a long random value to sign these tokens.
+
 `GET /mail/daily-summary` searches for messages from the configured bank sender
 domains on the first successful request of each date. It stores that date's
 debit and credit totals in `daily_bank_summaries`; later requests on that date
