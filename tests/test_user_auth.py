@@ -42,6 +42,12 @@ class UserPasswordTests(unittest.TestCase):
 
         self.assertTrue(user.check_password("secret"))
 
+    def test_check_password_rejects_different_password(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+        user.set_password("secret")
+
+        self.assertFalse(user.check_password("wrong"))
+
 
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
