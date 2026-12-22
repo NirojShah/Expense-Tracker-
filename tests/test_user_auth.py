@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -109,6 +109,44 @@ class UserServiceTests(unittest.TestCase):
                 email="test@example.com",
                 password="wrong",
             )
+
+    def test_signup_delegates_password_hashing(self) -> None:
+        repository = Mock()
+        repository.get_by_email.return_value = None
+        repository.create.return_value = Mock()
+
+        with patch.object(User, "set_password", autospec=True) as set_password:
+            UserService(repository).signup(
+                name="Test User",
+                email="test@example.com",
+                password="secret",
+            )
+
+        set_password.assert_called_once()
+        self.assertEqual(set_password.call_args.args[1], "secret")
+
+    def test_login_delegates_password_verification(self) -> None:
+        repository = Mock()
+        user = User(
+            name="Test User",
+            email="test@example.com",
+            password_hash="password-hash",
+        )
+        repository.get_by_email.return_value = user
+
+        with patch.object(
+            User,
+            "check_password",
+            autospec=True,
+            return_value=True,
+        ) as check_password:
+            result = UserService(repository).login(
+                email="test@example.com",
+                password="secret",
+            )
+
+        self.assertIs(result, user)
+        check_password.assert_called_once_with(user, "secret")
 
 
 if __name__ == "__main__":
