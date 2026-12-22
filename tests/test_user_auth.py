@@ -26,6 +26,17 @@ class UserRepositoryTests(unittest.TestCase):
         engine.dispose()
 
 
+class UserPasswordTests(unittest.TestCase):
+    def test_set_password_hashes_password(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+
+        user.set_password("secret")
+
+        self.assertIsNotNone(user.password_hash)
+        self.assertNotEqual(user.password_hash, "secret")
+        self.assertTrue(verify_password("secret", user.password_hash))
+
+
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
         repository = Mock()
