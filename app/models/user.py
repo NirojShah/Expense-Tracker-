@@ -25,3 +25,8 @@ class User(Base):
 
     def set_password(self, password: str) -> None:
         self.password_hash = hash_password(password)
+
+    def check_password(self, password: str) -> bool:
+        if self.password_hash is None:
+            return False
+        return verify_password(password, self.password_hash)
