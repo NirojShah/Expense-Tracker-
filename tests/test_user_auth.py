@@ -36,6 +36,12 @@ class UserPasswordTests(unittest.TestCase):
         self.assertNotEqual(user.password_hash, "secret")
         self.assertTrue(verify_password("secret", user.password_hash))
 
+    def test_check_password_accepts_matching_password(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+        user.set_password("secret")
+
+        self.assertTrue(user.check_password("secret"))
+
 
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
