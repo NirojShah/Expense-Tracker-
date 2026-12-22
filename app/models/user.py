@@ -22,3 +22,6 @@ class User(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = hash_password(password)
