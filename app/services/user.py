@@ -1,4 +1,3 @@
-from app.core.auth import hash_password, verify_password
 from app.models.user import User
 from app.repositories.user import UserRepository
 
@@ -21,10 +20,12 @@ class UserService:
         if not password:
             raise ValueError("A password is required.")
 
+        user = User(name=name.strip(), email=normalized_email)
+        user.set_password(password)
         return self._repository.create(
-            name=name.strip(),
-            email=normalized_email,
-            password_hash=hash_password(password),
+            name=user.name,
+            email=user.email,
+            password_hash=user.password_hash,
         )
 
     def login(self, email: str, password: str) -> User:
@@ -32,8 +33,7 @@ class UserService:
         user = self._repository.get_by_email(normalized_email)
         if (
             user is None
-            or user.password_hash is None
-            or not verify_password(password, user.password_hash)
+            or not user.check_password(password)
         ):
             raise ValueError("Invalid email or password.")
 

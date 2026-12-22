@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.auth import hash_password, verify_password
 from app.core.database import Base
 
 
@@ -21,3 +22,11 @@ class User(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = hash_password(password)
+
+    def check_password(self, password: str) -> bool:
+        if self.password_hash is None:
+            return False
+        return verify_password(password, self.password_hash)
