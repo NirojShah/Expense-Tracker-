@@ -73,6 +73,18 @@ class UserRepositoryTests(unittest.TestCase):
         self.assertIsNotNone(found)
         self.assertEqual(found.name, "Test User")
 
+    def test_update_changes_user_name(self) -> None:
+        repository = UserRepository(self.session)
+        created = repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        updated = repository.update(created.id, name="Updated User")
+
+        self.assertIsNotNone(updated)
+        self.assertEqual(updated.name, "Updated User")
+
 
 class UserPasswordTests(unittest.TestCase):
     def test_set_password_hashes_password(self) -> None:
