@@ -61,6 +61,18 @@ class UserRepositoryTests(unittest.TestCase):
         self.assertIsNotNone(found)
         self.assertEqual(found.email, "test@example.com")
 
+    def test_get_by_email_returns_created_user(self) -> None:
+        repository = UserRepository(self.session)
+        repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        found = repository.get_by_email("test@example.com")
+
+        self.assertIsNotNone(found)
+        self.assertEqual(found.name, "Test User")
+
 
 class UserPasswordTests(unittest.TestCase):
     def test_set_password_hashes_password(self) -> None:
