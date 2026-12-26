@@ -11,19 +11,23 @@ from app.services.user import UserService
 
 
 class UserRepositoryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(self.engine)
+        self.session = Session(self.engine)
+
+    def tearDown(self) -> None:
+        self.session.close()
+        self.engine.dispose()
+
     def test_create_with_password_hash(self) -> None:
-        engine = create_engine("sqlite:///:memory:")
-        User.__table__.create(engine)
+        user = UserRepository(self.session).create(
+            name="Test User",
+            email="test@example.com",
+            password_hash="password-hash",
+        )
 
-        with Session(engine) as session:
-            user = UserRepository(session).create(
-                name="Test User",
-                email="test@example.com",
-                password_hash="password-hash",
-            )
-
-            self.assertEqual(user.password_hash, "password-hash")
-        engine.dispose()
+        self.assertEqual(user.password_hash, "password-hash")
 
 
 class UserPasswordTests(unittest.TestCase):
