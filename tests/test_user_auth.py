@@ -29,6 +29,17 @@ class UserRepositoryTests(unittest.TestCase):
 
         self.assertEqual(user.password_hash, "password-hash")
 
+    def test_create_persists_name_and_email(self) -> None:
+        repository = UserRepository(self.session)
+
+        user = repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        self.assertEqual(user.name, "Test User")
+        self.assertEqual(user.email, "test@example.com")
+
 
 class UserPasswordTests(unittest.TestCase):
     def test_set_password_hashes_password(self) -> None:
