@@ -115,6 +115,13 @@ class UserRepositoryTests(unittest.TestCase):
         self.assertIsNotNone(updated)
         self.assertEqual(updated.password_hash, "new-password-hash")
 
+    def test_update_returns_none_for_missing_user(self) -> None:
+        repository = UserRepository(self.session)
+
+        updated = repository.update(999, name="Missing User")
+
+        self.assertIsNone(updated)
+
 
 class UserPasswordTests(unittest.TestCase):
     def test_set_password_hashes_password(self) -> None:
