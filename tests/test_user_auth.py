@@ -11,19 +11,116 @@ from app.services.user import UserService
 
 
 class UserRepositoryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(self.engine)
+        self.session = Session(self.engine)
+
+    def tearDown(self) -> None:
+        self.session.close()
+        self.engine.dispose()
+
     def test_create_with_password_hash(self) -> None:
-        engine = create_engine("sqlite:///:memory:")
-        User.__table__.create(engine)
+        user = UserRepository(self.session).create(
+            name="Test User",
+            email="test@example.com",
+            password_hash="password-hash",
+        )
 
-        with Session(engine) as session:
-            user = UserRepository(session).create(
-                name="Test User",
-                email="test@example.com",
-                password_hash="password-hash",
-            )
+        self.assertEqual(user.password_hash, "password-hash")
 
-            self.assertEqual(user.password_hash, "password-hash")
-        engine.dispose()
+    def test_create_persists_name_and_email(self) -> None:
+        repository = UserRepository(self.session)
+
+        user = repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        self.assertEqual(user.name, "Test User")
+        self.assertEqual(user.email, "test@example.com")
+
+    def test_create_assigns_id_and_created_at(self) -> None:
+        user = UserRepository(self.session).create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        self.assertIsInstance(user.id, int)
+        self.assertIsNotNone(user.created_at)
+
+    def test_get_by_id_returns_created_user(self) -> None:
+        repository = UserRepository(self.session)
+        created = repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        found = repository.get_by_id(created.id)
+
+        self.assertIsNotNone(found)
+        self.assertEqual(found.email, "test@example.com")
+
+    def test_get_by_email_returns_created_user(self) -> None:
+        repository = UserRepository(self.session)
+        repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        found = repository.get_by_email("test@example.com")
+
+        self.assertIsNotNone(found)
+        self.assertEqual(found.name, "Test User")
+
+    def test_update_changes_user_name(self) -> None:
+        repository = UserRepository(self.session)
+        created = repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        updated = repository.update(created.id, name="Updated User")
+
+        self.assertIsNotNone(updated)
+        self.assertEqual(updated.name, "Updated User")
+
+    def test_update_changes_user_email(self) -> None:
+        repository = UserRepository(self.session)
+        created = repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        updated = repository.update(
+            created.id,
+            email="updated@example.com",
+        )
+
+        self.assertIsNotNone(updated)
+        self.assertEqual(updated.email, "updated@example.com")
+
+    def test_update_changes_password_hash(self) -> None:
+        repository = UserRepository(self.session)
+        created = repository.create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        updated = repository.update(
+            created.id,
+            password_hash="new-password-hash",
+        )
+
+        self.assertIsNotNone(updated)
+        self.assertEqual(updated.password_hash, "new-password-hash")
+
+    def test_update_returns_none_for_missing_user(self) -> None:
+        repository = UserRepository(self.session)
+
+        updated = repository.update(999, name="Missing User")
+
+        self.assertIsNone(updated)
 
 
 class UserPasswordTests(unittest.TestCase):
