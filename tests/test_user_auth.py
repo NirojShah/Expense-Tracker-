@@ -40,6 +40,15 @@ class UserRepositoryTests(unittest.TestCase):
         self.assertEqual(user.name, "Test User")
         self.assertEqual(user.email, "test@example.com")
 
+    def test_create_assigns_id_and_created_at(self) -> None:
+        user = UserRepository(self.session).create(
+            name="Test User",
+            email="test@example.com",
+        )
+
+        self.assertIsInstance(user.id, int)
+        self.assertIsNotNone(user.created_at)
+
 
 class UserPasswordTests(unittest.TestCase):
     def test_set_password_hashes_password(self) -> None:
