@@ -151,6 +151,46 @@ class UserPasswordTests(unittest.TestCase):
         self.assertFalse(user.check_password("secret"))
 
 
+class UserValidationTests(unittest.TestCase):
+    def test_normalizes_user_name(self) -> None:
+        user = User(name="  Test User  ", email="test@example.com")
+
+        self.assertEqual(user.name, "Test User")
+
+    def test_rejects_blank_user_name(self) -> None:
+        with self.assertRaisesRegex(ValueError, "name is required"):
+            User(name="   ", email="test@example.com")
+
+    def test_rejects_oversized_user_name(self) -> None:
+        with self.assertRaisesRegex(ValueError, "cannot exceed 100"):
+            User(name="A" * 101, email="test@example.com")
+
+    def test_rejects_non_string_user_name(self) -> None:
+        with self.assertRaisesRegex(TypeError, "name must be a string"):
+            User(name=123, email="test@example.com")
+
+    def test_normalizes_user_email(self) -> None:
+        user = User(name="Test User", email=" TEST@example.com ")
+
+        self.assertEqual(user.email, "test@example.com")
+
+    def test_rejects_blank_user_email(self) -> None:
+        with self.assertRaisesRegex(ValueError, "email is required"):
+            User(name="Test User", email="   ")
+
+    def test_rejects_invalid_user_email(self) -> None:
+        with self.assertRaisesRegex(ValueError, "email is invalid"):
+            User(name="Test User", email="not-an-email")
+
+    def test_rejects_oversized_user_email(self) -> None:
+        with self.assertRaisesRegex(ValueError, "cannot exceed 255"):
+            User(name="Test User", email=f"{'a' * 250}@example.com")
+
+    def test_rejects_non_string_user_email(self) -> None:
+        with self.assertRaisesRegex(TypeError, "email must be a string"):
+            User(name="Test User", email=123)
+
+
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
         repository = Mock()
