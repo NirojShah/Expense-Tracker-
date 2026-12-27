@@ -7,6 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column, validates
 from app.core.auth import hash_password, verify_password
 from app.core.database import Base
 
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
 
 class User(Base):
     __tablename__ = "users"
