@@ -37,6 +37,12 @@ class User(Base):
             raise ValueError("User name cannot exceed 100 characters.")
         return normalized_name
 
+    @validates("email")
+    def _validate_email(self, key: str, value: str) -> str:
+        if not isinstance(value, str):
+            raise TypeError("User email must be a string.")
+        return value
+
     def set_password(self, password: str) -> None:
         self.password_hash = hash_password(password)
 
