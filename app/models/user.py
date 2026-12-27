@@ -46,6 +46,8 @@ class User(Base):
             raise ValueError("User email is required.")
         if len(normalized_email) > 255:
             raise ValueError("User email cannot exceed 255 characters.")
+        if EMAIL_PATTERN.fullmatch(normalized_email) is None:
+            raise ValueError("User email is invalid.")
         return normalized_email
 
     def set_password(self, password: str) -> None:
