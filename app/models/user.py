@@ -1,10 +1,13 @@
+import re
 from datetime import datetime
 
 from sqlalchemy import DateTime, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from app.core.auth import hash_password, verify_password
 from app.core.database import Base
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class User(Base):
@@ -22,6 +25,30 @@ class User(Base):
         server_default=func.now(),
         nullable=False,
     )
+
+    @validates("name")
+    def _validate_name(self, key: str, value: str) -> str:
+        if not isinstance(value, str):
+            raise TypeError("User name must be a string.")
+        normalized_name = value.strip()
+        if not normalized_name:
+            raise ValueError("User name is required.")
+        if len(normalized_name) > 100:
+            raise ValueError("User name cannot exceed 100 characters.")
+        return normalized_name
+
+    @validates("email")
+    def _validate_email(self, key: str, value: str) -> str:
+        if not isinstance(value, str):
+            raise TypeError("User email must be a string.")
+        normalized_email = value.strip().lower()
+        if not normalized_email:
+            raise ValueError("User email is required.")
+        if len(normalized_email) > 255:
+            raise ValueError("User email cannot exceed 255 characters.")
+        if EMAIL_PATTERN.fullmatch(normalized_email) is None:
+            raise ValueError("User email is invalid.")
+        return normalized_email
 
     def set_password(self, password: str) -> None:
         self.password_hash = hash_password(password)
