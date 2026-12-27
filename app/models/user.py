@@ -44,6 +44,8 @@ class User(Base):
         normalized_email = value.strip().lower()
         if not normalized_email:
             raise ValueError("User email is required.")
+        if len(normalized_email) > 255:
+            raise ValueError("User email cannot exceed 255 characters.")
         return normalized_email
 
     def set_password(self, password: str) -> None:
