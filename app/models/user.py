@@ -33,6 +33,8 @@ class User(Base):
         normalized_name = value.strip()
         if not normalized_name:
             raise ValueError("User name is required.")
+        if len(normalized_name) > 100:
+            raise ValueError("User name cannot exceed 100 characters.")
         return normalized_name
 
     def set_password(self, password: str) -> None:
