@@ -30,7 +30,10 @@ class User(Base):
     def _validate_name(self, key: str, value: str) -> str:
         if not isinstance(value, str):
             raise TypeError("User name must be a string.")
-        return value
+        normalized_name = value.strip()
+        if not normalized_name:
+            raise ValueError("User name is required.")
+        return normalized_name
 
     def set_password(self, password: str) -> None:
         self.password_hash = hash_password(password)
