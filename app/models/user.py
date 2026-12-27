@@ -1,7 +1,8 @@
+import re
 from datetime import datetime
 
 from sqlalchemy import DateTime, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from app.core.auth import hash_password, verify_password
 from app.core.database import Base
