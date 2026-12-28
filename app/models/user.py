@@ -30,6 +30,7 @@ class User(Base):
     )
     gmail_api_key: Mapped[UserGmailApiKey | None] = relationship(
         back_populates="user",
+        cascade="all, delete-orphan",
         uselist=False,
     )
 
