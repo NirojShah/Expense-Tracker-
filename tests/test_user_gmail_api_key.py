@@ -59,6 +59,27 @@ class UserGmailApiKeyRelationshipTests(unittest.TestCase):
 
         self.assertIs(credential.user, user)
 
+    def test_deleting_user_cascades_gmail_api_key(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+            credential_id = user.gmail_api_key.id
+
+            session.delete(user)
+            session.commit()
+
+            self.assertIsNone(session.get(UserGmailApiKey, credential_id))
+        engine.dispose()
+
 
 class UserGmailApiKeyServiceTests(unittest.TestCase):
     def test_create_gmail_api_key(self) -> None:
