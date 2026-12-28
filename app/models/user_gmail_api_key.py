@@ -33,3 +33,4 @@ class UserGmailApiKey(Base):
         onupdate=func.now(),
         nullable=False,
     )
+    user: Mapped[User] = relationship(back_populates="gmail_api_key")
