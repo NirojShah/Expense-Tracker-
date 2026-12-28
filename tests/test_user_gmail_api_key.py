@@ -38,6 +38,28 @@ class UserGmailApiKeyRepositoryTests(unittest.TestCase):
         engine.dispose()
 
 
+class UserGmailApiKeyRelationshipTests(unittest.TestCase):
+    def test_user_accesses_gmail_api_key(self) -> None:
+        credential = UserGmailApiKey(api_key="secret")
+        user = User(
+            name="Test User",
+            email="test@example.com",
+            gmail_api_key=credential,
+        )
+
+        self.assertIs(user.gmail_api_key, credential)
+
+    def test_gmail_api_key_accesses_user(self) -> None:
+        credential = UserGmailApiKey(api_key="secret")
+        user = User(
+            name="Test User",
+            email="test@example.com",
+            gmail_api_key=credential,
+        )
+
+        self.assertIs(credential.user, user)
+
+
 class UserGmailApiKeyServiceTests(unittest.TestCase):
     def test_create_gmail_api_key(self) -> None:
         repository = Mock()
