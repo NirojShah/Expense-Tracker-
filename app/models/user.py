@@ -28,6 +28,10 @@ class User(Base):
         server_default=func.now(),
         nullable=False,
     )
+    gmail_api_key: Mapped[UserGmailApiKey | None] = relationship(
+        back_populates="user",
+        uselist=False,
+    )
 
     def set_password(self, password: str) -> None:
         self.password_hash = hash_password(password)
