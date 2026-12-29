@@ -104,6 +104,30 @@ class UserGmailApiKeyRelationshipTests(unittest.TestCase):
             self.assertIsNotNone(session.get(User, user.id))
         engine.dispose()
 
+    def test_replacing_relationship_deletes_previous_credential(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="old-secret"),
+            )
+            session.add(user)
+            session.commit()
+            old_credential_id = user.gmail_api_key.id
+
+            user.gmail_api_key = UserGmailApiKey(api_key="new-secret")
+            session.commit()
+
+            self.assertIsNone(
+                session.get(UserGmailApiKey, old_credential_id)
+            )
+            self.assertEqual(user.gmail_api_key.api_key, "new-secret")
+        engine.dispose()
+
     def test_deleting_user_cascades_gmail_api_key(self) -> None:
         engine = create_engine("sqlite:///:memory:")
         User.__table__.create(engine)
