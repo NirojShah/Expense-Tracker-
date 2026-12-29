@@ -59,6 +59,29 @@ class UserGmailApiKeyRelationshipTests(unittest.TestCase):
 
         self.assertIs(credential.user, user)
 
+    def test_relationship_persists_and_loads_from_database(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+            user_id = user.id
+
+        with Session(engine) as session:
+            loaded_user = session.get(User, user_id)
+
+            self.assertIsNotNone(loaded_user)
+            self.assertEqual(loaded_user.gmail_api_key.api_key, "secret")
+            self.assertIs(loaded_user.gmail_api_key.user, loaded_user)
+        engine.dispose()
+
     def test_deleting_user_cascades_gmail_api_key(self) -> None:
         engine = create_engine("sqlite:///:memory:")
         User.__table__.create(engine)
