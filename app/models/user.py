@@ -68,3 +68,11 @@ class User(Base):
         if self.password_hash is None:
             return False
         return verify_password(password, self.password_hash)
+
+    def to_dict(self) -> dict[str, int | str | datetime | None]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "email": self.email,
+            "created_at": self.created_at,
+        }
