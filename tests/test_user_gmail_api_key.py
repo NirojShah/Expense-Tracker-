@@ -3,6 +3,7 @@ from datetime import datetime
 from unittest.mock import Mock
 
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.user import User
@@ -104,7 +105,7 @@ class UserGmailApiKeyRelationshipTests(unittest.TestCase):
             self.assertIsNotNone(session.get(User, user.id))
         engine.dispose()
 
-    def test_replacing_relationship_deletes_previous_credential(self) -> None:
+    def test_database_enforces_one_credential_per_user(self) -> None:
         engine = create_engine("sqlite:///:memory:")
         User.__table__.create(engine)
         UserGmailApiKey.__table__.create(engine)
@@ -117,15 +118,37 @@ class UserGmailApiKeyRelationshipTests(unittest.TestCase):
             )
             session.add(user)
             session.commit()
-            old_credential_id = user.gmail_api_key.id
+            session.add(
+                UserGmailApiKey(user_id=user.id, api_key="duplicate-secret")
+            )
 
-            user.gmail_api_key = UserGmailApiKey(api_key="new-secret")
+            with self.assertRaises(IntegrityError):
+                session.commit()
+            session.rollback()
+
+            self.assertEqual(user.gmail_api_key.api_key, "old-secret")
+        engine.dispose()
+
+    def test_deleting_credential_preserves_user(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+            user_id = user.id
+
+            session.delete(user.gmail_api_key)
             session.commit()
 
-            self.assertIsNone(
-                session.get(UserGmailApiKey, old_credential_id)
-            )
-            self.assertEqual(user.gmail_api_key.api_key, "new-secret")
+            self.assertIsNotNone(session.get(User, user_id))
+            self.assertIsNone(user.gmail_api_key)
         engine.dispose()
 
     def test_deleting_user_cascades_gmail_api_key(self) -> None:
