@@ -1,11 +1,13 @@
 import unittest
+from datetime import datetime
 from unittest.mock import Mock, patch
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, raiseload
 
 from app.core.auth import hash_password, verify_password
 from app.models.user import User
+from app.models.user_gmail_api_key import UserGmailApiKey
 from app.repositories.user import UserRepository
 from app.services.user import UserService
 
@@ -189,6 +191,123 @@ class UserValidationTests(unittest.TestCase):
     def test_rejects_non_string_user_email(self) -> None:
         with self.assertRaisesRegex(TypeError, "email must be a string"):
             User(name="Test User", email=123)
+
+
+class UserSerializationTests(unittest.TestCase):
+    def test_to_dict_includes_public_user_fields(self) -> None:
+        created_at = datetime(2026, 12, 29, 12, 0)
+        user = User(
+            id=7,
+            name="Test User",
+            email="test@example.com",
+            created_at=created_at,
+        )
+
+        self.assertEqual(
+            user.to_dict(),
+            {
+                "id": 7,
+                "name": "Test User",
+                "email": "test@example.com",
+                "created_at": created_at,
+            },
+        )
+
+    def test_to_dict_omits_password_hash(self) -> None:
+        user = User(
+            id=7,
+            name="Test User",
+            email="test@example.com",
+            password_hash="sensitive-hash",
+        )
+
+        self.assertNotIn("password_hash", user.to_dict())
+
+    def test_to_dict_omits_gmail_api_key(self) -> None:
+        user = User(
+            id=7,
+            name="Test User",
+            email="test@example.com",
+            gmail_api_key=UserGmailApiKey(api_key="sensitive-api-key"),
+        )
+
+        serialized = user.to_dict()
+
+        self.assertNotIn("gmail_api_key", serialized)
+        self.assertNotIn("sensitive-api-key", serialized.values())
+
+    def test_to_dict_handles_unpersisted_user(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+
+        serialized = user.to_dict()
+
+        self.assertIsNone(serialized["id"])
+        self.assertIsNone(serialized["created_at"])
+
+    def test_to_dict_does_not_load_gmail_relationship(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+            user_id = user.id
+
+            session.expunge_all()
+            loaded_user = session.query(User).options(
+                raiseload(User.gmail_api_key)
+            ).filter_by(id=user_id).one()
+
+            self.assertEqual(loaded_user.to_dict()["email"], "test@example.com")
+        engine.dispose()
+
+    def test_to_dict_includes_persisted_id_and_creation_time(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = UserRepository(session).create(
+                name="Test User",
+                email="test@example.com",
+            )
+
+            serialized = user.to_dict()
+
+            self.assertEqual(serialized["id"], user.id)
+            self.assertEqual(serialized["created_at"], user.created_at)
+        engine.dispose()
+
+    def test_to_dict_returns_independent_snapshot(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+
+        first = user.to_dict()
+        first["name"] = "Changed"
+
+        self.assertEqual(user.name, "Test User")
+        self.assertEqual(user.to_dict()["name"], "Test User")
+
+    def test_to_dict_works_after_user_is_detached(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = UserRepository(session).create(
+                name="Test User",
+                email="test@example.com",
+            )
+            session.expunge(user)
+
+            serialized = user.to_dict()
+
+            self.assertEqual(serialized["email"], "test@example.com")
+            self.assertEqual(serialized["id"], user.id)
+        engine.dispose()
 
 
 class UserServiceTests(unittest.TestCase):

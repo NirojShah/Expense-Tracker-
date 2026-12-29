@@ -3,6 +3,7 @@ from datetime import datetime
 from unittest.mock import Mock
 
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.user import User
@@ -58,6 +59,122 @@ class UserGmailApiKeyRelationshipTests(unittest.TestCase):
         )
 
         self.assertIs(credential.user, user)
+
+    def test_assigning_user_from_credential_updates_reverse_side(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+        credential = UserGmailApiKey(api_key="secret")
+
+        credential.user = user
+
+        self.assertIs(user.gmail_api_key, credential)
+
+    def test_relationship_persists_and_loads_from_database(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+            user_id = user.id
+
+        with Session(engine) as session:
+            loaded_user = session.get(User, user_id)
+
+            self.assertIsNotNone(loaded_user)
+            self.assertEqual(loaded_user.gmail_api_key.api_key, "secret")
+            self.assertIs(loaded_user.gmail_api_key.user, loaded_user)
+        engine.dispose()
+
+    def test_persisted_relationship_sets_matching_foreign_key(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+
+            self.assertEqual(user.gmail_api_key.user_id, user.id)
+        engine.dispose()
+
+    def test_removing_relationship_deletes_orphaned_credential(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+            credential_id = user.gmail_api_key.id
+
+            user.gmail_api_key = None
+            session.commit()
+
+            self.assertIsNone(session.get(UserGmailApiKey, credential_id))
+            self.assertIsNotNone(session.get(User, user.id))
+        engine.dispose()
+
+    def test_database_enforces_one_credential_per_user(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="old-secret"),
+            )
+            session.add(user)
+            session.commit()
+            session.add(
+                UserGmailApiKey(user_id=user.id, api_key="duplicate-secret")
+            )
+
+            with self.assertRaises(IntegrityError):
+                session.commit()
+            session.rollback()
+
+            self.assertEqual(user.gmail_api_key.api_key, "old-secret")
+        engine.dispose()
+
+    def test_deleting_credential_preserves_user(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+            user_id = user.id
+
+            session.delete(user.gmail_api_key)
+            session.commit()
+
+            self.assertIsNotNone(session.get(User, user_id))
+            self.assertIsNone(user.gmail_api_key)
+        engine.dispose()
 
     def test_deleting_user_cascades_gmail_api_key(self) -> None:
         engine = create_engine("sqlite:///:memory:")
