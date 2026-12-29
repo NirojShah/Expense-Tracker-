@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime
 from unittest.mock import Mock, patch
 
 from sqlalchemy import create_engine
@@ -189,6 +190,27 @@ class UserValidationTests(unittest.TestCase):
     def test_rejects_non_string_user_email(self) -> None:
         with self.assertRaisesRegex(TypeError, "email must be a string"):
             User(name="Test User", email=123)
+
+
+class UserSerializationTests(unittest.TestCase):
+    def test_to_dict_includes_public_user_fields(self) -> None:
+        created_at = datetime(2026, 12, 29, 12, 0)
+        user = User(
+            id=7,
+            name="Test User",
+            email="test@example.com",
+            created_at=created_at,
+        )
+
+        self.assertEqual(
+            user.to_dict(),
+            {
+                "id": 7,
+                "name": "Test User",
+                "email": "test@example.com",
+                "created_at": created_at,
+            },
+        )
 
 
 class UserServiceTests(unittest.TestCase):
