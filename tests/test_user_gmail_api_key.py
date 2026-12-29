@@ -83,6 +83,23 @@ class UserGmailApiKeyRelationshipTests(unittest.TestCase):
             self.assertIs(loaded_user.gmail_api_key.user, loaded_user)
         engine.dispose()
 
+    def test_persisted_relationship_sets_matching_foreign_key(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+
+            self.assertEqual(user.gmail_api_key.user_id, user.id)
+        engine.dispose()
+
     def test_removing_relationship_deletes_orphaned_credential(self) -> None:
         engine = create_engine("sqlite:///:memory:")
         User.__table__.create(engine)
