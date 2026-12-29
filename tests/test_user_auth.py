@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import hash_password, verify_password
 from app.models.user import User
+from app.models.user_gmail_api_key import UserGmailApiKey
 from app.repositories.user import UserRepository
 from app.services.user import UserService
 
@@ -221,6 +222,19 @@ class UserSerializationTests(unittest.TestCase):
         )
 
         self.assertNotIn("password_hash", user.to_dict())
+
+    def test_to_dict_omits_gmail_api_key(self) -> None:
+        user = User(
+            id=7,
+            name="Test User",
+            email="test@example.com",
+            gmail_api_key=UserGmailApiKey(api_key="sensitive-api-key"),
+        )
+
+        serialized = user.to_dict()
+
+        self.assertNotIn("gmail_api_key", serialized)
+        self.assertNotIn("sensitive-api-key", serialized.values())
 
 
 class UserServiceTests(unittest.TestCase):
