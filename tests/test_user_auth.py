@@ -3,7 +3,7 @@ from datetime import datetime
 from unittest.mock import Mock, patch
 
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, raiseload
 
 from app.core.auth import hash_password, verify_password
 from app.models.user import User
@@ -243,6 +243,29 @@ class UserSerializationTests(unittest.TestCase):
 
         self.assertIsNone(serialized["id"])
         self.assertIsNone(serialized["created_at"])
+
+    def test_to_dict_does_not_load_gmail_relationship(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+        UserGmailApiKey.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = User(
+                name="Test User",
+                email="test@example.com",
+                gmail_api_key=UserGmailApiKey(api_key="secret"),
+            )
+            session.add(user)
+            session.commit()
+            user_id = user.id
+
+            session.expunge_all()
+            loaded_user = session.query(User).options(
+                raiseload(User.gmail_api_key)
+            ).filter_by(id=user_id).one()
+
+            self.assertEqual(loaded_user.to_dict()["email"], "test@example.com")
+        engine.dispose()
 
 
 class UserServiceTests(unittest.TestCase):
