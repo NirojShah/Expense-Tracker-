@@ -212,6 +212,16 @@ class UserSerializationTests(unittest.TestCase):
             },
         )
 
+    def test_to_dict_omits_password_hash(self) -> None:
+        user = User(
+            id=7,
+            name="Test User",
+            email="test@example.com",
+            password_hash="sensitive-hash",
+        )
+
+        self.assertNotIn("password_hash", user.to_dict())
+
 
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
