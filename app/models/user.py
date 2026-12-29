@@ -1,15 +1,17 @@
+from __future__ import annotations
+
 import re
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from app.models.user_gmail_api_key import UserGmailApiKey
-
 from sqlalchemy import DateTime, String, func
-from sqlalchemy.orm import Mapped, mapped_column, validates
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.auth import hash_password, verify_password
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.models.user_gmail_api_key import UserGmailApiKey
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
