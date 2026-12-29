@@ -267,6 +267,22 @@ class UserSerializationTests(unittest.TestCase):
             self.assertEqual(loaded_user.to_dict()["email"], "test@example.com")
         engine.dispose()
 
+    def test_to_dict_includes_persisted_id_and_creation_time(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = UserRepository(session).create(
+                name="Test User",
+                email="test@example.com",
+            )
+
+            serialized = user.to_dict()
+
+            self.assertEqual(serialized["id"], user.id)
+            self.assertEqual(serialized["created_at"], user.created_at)
+        engine.dispose()
+
 
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
