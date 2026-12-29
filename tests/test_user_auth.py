@@ -292,6 +292,23 @@ class UserSerializationTests(unittest.TestCase):
         self.assertEqual(user.name, "Test User")
         self.assertEqual(user.to_dict()["name"], "Test User")
 
+    def test_to_dict_works_after_user_is_detached(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        User.__table__.create(engine)
+
+        with Session(engine) as session:
+            user = UserRepository(session).create(
+                name="Test User",
+                email="test@example.com",
+            )
+            session.expunge(user)
+
+            serialized = user.to_dict()
+
+            self.assertEqual(serialized["email"], "test@example.com")
+            self.assertEqual(serialized["id"], user.id)
+        engine.dispose()
+
 
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
