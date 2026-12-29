@@ -236,6 +236,14 @@ class UserSerializationTests(unittest.TestCase):
         self.assertNotIn("gmail_api_key", serialized)
         self.assertNotIn("sensitive-api-key", serialized.values())
 
+    def test_to_dict_handles_unpersisted_user(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+
+        serialized = user.to_dict()
+
+        self.assertIsNone(serialized["id"])
+        self.assertIsNone(serialized["created_at"])
+
 
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
