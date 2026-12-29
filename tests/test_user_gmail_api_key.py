@@ -60,6 +60,14 @@ class UserGmailApiKeyRelationshipTests(unittest.TestCase):
 
         self.assertIs(credential.user, user)
 
+    def test_assigning_user_from_credential_updates_reverse_side(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+        credential = UserGmailApiKey(api_key="secret")
+
+        credential.user = user
+
+        self.assertIs(user.gmail_api_key, credential)
+
     def test_relationship_persists_and_loads_from_database(self) -> None:
         engine = create_engine("sqlite:///:memory:")
         User.__table__.create(engine)
