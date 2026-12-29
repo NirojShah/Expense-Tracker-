@@ -283,6 +283,15 @@ class UserSerializationTests(unittest.TestCase):
             self.assertEqual(serialized["created_at"], user.created_at)
         engine.dispose()
 
+    def test_to_dict_returns_independent_snapshot(self) -> None:
+        user = User(name="Test User", email="test@example.com")
+
+        first = user.to_dict()
+        first["name"] = "Changed"
+
+        self.assertEqual(user.name, "Test User")
+        self.assertEqual(user.to_dict()["name"], "Test User")
+
 
 class UserServiceTests(unittest.TestCase):
     def test_signup(self) -> None:
