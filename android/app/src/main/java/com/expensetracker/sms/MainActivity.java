@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
     private Button syncButton;
     private TextView statusText;
     private String accessToken;
+    private String authenticatedBaseUrl;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -118,6 +119,10 @@ public final class MainActivity extends Activity {
     }
 
     private void signIn() {
+        if (accessToken != null) {
+            signOut();
+            return;
+        }
         String baseUrl = apiUrlInput.getText().toString().trim();
         String email = emailInput.getText().toString().trim();
         String password = passwordInput.getText().toString();
@@ -127,10 +132,27 @@ public final class MainActivity extends Activity {
         }
 
         runRequest("Signing in...", () -> {
-            accessToken = apiClient.login(baseUrl, email, password);
-            runOnUiThread(() -> passwordInput.setText(""));
+            String token = apiClient.login(baseUrl, email, password);
+            accessToken = token;
+            authenticatedBaseUrl = baseUrl;
+            runOnUiThread(() -> {
+                passwordInput.setText("");
+                apiUrlInput.setEnabled(false);
+                emailInput.setEnabled(false);
+                loginButton.setText("Sign out");
+            });
             return "Signed in. SMS sync starts only when you tap the sync button.";
         });
+    }
+
+    private void signOut() {
+        accessToken = null;
+        authenticatedBaseUrl = null;
+        apiUrlInput.setEnabled(true);
+        emailInput.setEnabled(true);
+        passwordInput.setEnabled(true);
+        loginButton.setText("Sign in");
+        statusText.setText("Signed out. Sign in to continue.");
     }
 
     private void requestSyncConsent() {
@@ -167,7 +189,7 @@ public final class MainActivity extends Activity {
     }
 
     private void syncMessages() {
-        String baseUrl = apiUrlInput.getText().toString().trim();
+        String baseUrl = authenticatedBaseUrl;
         String token = accessToken;
         runRequest("Reading configured bank messages...", () -> {
             JSONArray messages = inboxReader.readBankMessages(
