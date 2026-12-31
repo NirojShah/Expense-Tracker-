@@ -71,30 +71,30 @@ public final class SmsApiClient {
 
         HttpURLConnection connection =
                 (HttpURLConnection) url.openConnection();
-        connection.setRequestMethod(method);
-        connection.setConnectTimeout(10000);
-        connection.setReadTimeout(20000);
-        connection.setRequestProperty("Accept", "application/json");
-        if (token != null) {
-            connection.setRequestProperty(
-                    "Authorization",
-                    "Bearer " + token
-            );
-        }
-        if (requestBody != null) {
-            connection.setDoOutput(true);
-            connection.setRequestProperty(
-                    "Content-Type",
-                    "application/json; charset=utf-8"
-            );
-            byte[] body = requestBody.getBytes(StandardCharsets.UTF_8);
-            connection.setFixedLengthStreamingMode(body.length);
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(body);
-            }
-        }
-
         try {
+            connection.setRequestMethod(method);
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(20000);
+            connection.setRequestProperty("Accept", "application/json");
+            if (token != null) {
+                connection.setRequestProperty(
+                        "Authorization",
+                        "Bearer " + token
+                );
+            }
+            if (requestBody != null) {
+                connection.setDoOutput(true);
+                connection.setRequestProperty(
+                        "Content-Type",
+                        "application/json; charset=utf-8"
+                );
+                byte[] body = requestBody.getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(body.length);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(body);
+                }
+            }
+
             int status = connection.getResponseCode();
             InputStream responseStream = status < 400
                     ? connection.getInputStream()
