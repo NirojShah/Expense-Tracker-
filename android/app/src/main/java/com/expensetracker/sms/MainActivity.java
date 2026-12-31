@@ -57,7 +57,7 @@ public final class MainActivity extends Activity {
         TextView privacy = new TextView(this);
         privacy.setText(
                 "Sync is manual. Only messages from configured bank sender IDs "
-                        + "are sent to the API. The API processes message text "
+                        + "are sent securely to the API. It processes message text "
                         + "without storing it."
         );
         addSpacedView(content, privacy);
@@ -173,6 +173,7 @@ public final class MainActivity extends Activity {
                                 + "messages only from bank sender IDs configured "
                                 + "by your API. When you tap sync, matching "
                                 + "message text is sent to that API over HTTPS "
+                                + "(except local Android emulator development) "
                                 + "for transaction processing. The API does not "
                                 + "store the message text. Continue?"
                 )
