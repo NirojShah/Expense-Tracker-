@@ -10,6 +10,7 @@ _BANK_DOMAINS = {
     "idfc": "idfcfirstbank.com",
     "axis": "axisbank.com",
 }
+_SMS_SENDER_PATTERN = re.compile(r"[A-Za-z0-9+_.-]+")
 
 
 def get_ai_provider_name() -> str:
@@ -78,3 +79,27 @@ def get_bank_domains() -> tuple[str, ...]:
         raise RuntimeError("BANKS must contain at least one bank or sender domain.")
 
     return tuple(domains)
+
+
+def get_sms_bank_senders() -> tuple[str, ...]:
+    configured_senders = os.getenv("SMS_BANK_SENDERS")
+    if not configured_senders:
+        raise RuntimeError(
+            "SMS_BANK_SENDERS must contain at least one bank sender ID."
+        )
+
+    senders: list[str] = []
+    for sender in configured_senders.split(","):
+        normalized = sender.strip().upper()
+        if not normalized:
+            continue
+        if _SMS_SENDER_PATTERN.fullmatch(normalized) is None:
+            raise ValueError(f"Invalid bank SMS sender ID: {sender!r}")
+        if normalized not in senders:
+            senders.append(normalized)
+
+    if not senders:
+        raise RuntimeError(
+            "SMS_BANK_SENDERS must contain at least one bank sender ID."
+        )
+    return tuple(senders)
