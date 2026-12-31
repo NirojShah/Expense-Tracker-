@@ -40,13 +40,13 @@ def parse_bank_transaction(email: dict[str, str]) -> ParsedTransaction:
     if not is_debit and not is_credit:
         return None
     if is_debit and is_credit:
-        raise ValueError("Bank email contains both debit and credit indicators.")
+        raise ValueError("Bank message contains both debit and credit indicators.")
 
     amount_match = _CURRENCY_AMOUNT_PATTERN.search(content)
     if amount_match is None:
         amount_match = _LABELED_AMOUNT_PATTERN.search(content)
     if amount_match is None:
-        raise ValueError("Bank transaction email does not contain a recognizable amount.")
+        raise ValueError("Bank transaction message does not contain a recognizable amount.")
 
     amount = Decimal(amount_match.group(1).replace(",", ""))
     transaction_type: TransactionType = "debit" if is_debit else "credit"
