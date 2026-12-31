@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final int READ_SMS_REQUEST = 41;
+    private static final String CONSENT_PREFERENCE = "sms_processing_consent";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final SmsApiClient apiClient = new SmsApiClient();
@@ -160,33 +161,49 @@ public final class MainActivity extends Activity {
             statusText.setText("Sign in before syncing messages.");
             return;
         }
+        if (!getPreferences(MODE_PRIVATE)
+                .getBoolean(CONSENT_PREFERENCE, false)) {
+            showSyncConsent();
+            return;
+        }
+        requestSmsPermissionOrSync();
+    }
+
+    private void showSyncConsent() {
+        new AlertDialog.Builder(this)
+                .setTitle("Allow bank SMS processing")
+                .setMessage(
+                        "This app will read inbox messages only from bank "
+                                + "sender IDs configured by your API. When you "
+                                + "tap sync, matching message text is sent to "
+                                + "that API over HTTPS (except local Android "
+                                + "emulator development) for transaction "
+                                + "processing. The API does not store the "
+                                + "message text. Continue?"
+                )
+                .setNegativeButton("Cancel", (dialog, which) -> {
+                    statusText.setText("SMS processing was not authorized.");
+                })
+                .setPositiveButton("Continue", (dialog, which) -> {
+                    getPreferences(MODE_PRIVATE)
+                            .edit()
+                            .putBoolean(CONSENT_PREFERENCE, true)
+                            .apply();
+                    requestSmsPermissionOrSync();
+                })
+                .show();
+    }
+
+    private void requestSmsPermissionOrSync() {
         if (checkSelfPermission(Manifest.permission.READ_SMS)
                 == PackageManager.PERMISSION_GRANTED) {
             syncMessages();
             return;
         }
-
-        new AlertDialog.Builder(this)
-                .setTitle("Allow bank SMS processing")
-                .setMessage(
-                        "After you allow SMS access, this app will read inbox "
-                                + "messages only from bank sender IDs configured "
-                                + "by your API. When you tap sync, matching "
-                                + "message text is sent to that API over HTTPS "
-                                + "(except local Android emulator development) "
-                                + "for transaction processing. The API does not "
-                                + "store the message text. Continue?"
-                )
-                .setNegativeButton("Cancel", (dialog, which) -> {
-                    statusText.setText("SMS access was not requested.");
-                })
-                .setPositiveButton("Continue", (dialog, which) -> {
-                    requestPermissions(
-                            new String[]{Manifest.permission.READ_SMS},
-                            READ_SMS_REQUEST
-                    );
-                })
-                .show();
+        requestPermissions(
+                new String[]{Manifest.permission.READ_SMS},
+                READ_SMS_REQUEST
+        );
     }
 
     private void syncMessages() {
