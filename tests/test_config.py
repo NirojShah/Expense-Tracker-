@@ -8,6 +8,7 @@ from app.core.config import (
     get_bank_domains,
     get_database_url,
     get_gmail_credentials,
+    get_sms_bank_senders,
 )
 
 
@@ -82,6 +83,29 @@ class GmailConfigTests(unittest.TestCase):
             os.environ.pop("GMAIL_APP_PASSWORD", None)
             with self.assertRaises(RuntimeError):
                 get_gmail_credentials()
+
+
+class SmsConfigTests(unittest.TestCase):
+    def test_normalizes_and_deduplicates_bank_sender_ids(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"SMS_BANK_SENDERS": " VM-HDFCBK-S,vm-hdfcbk-s, +919876543210 "},
+        ):
+            self.assertEqual(
+                get_sms_bank_senders(),
+                ("VM-HDFCBK-S", "+919876543210"),
+            )
+
+    def test_rejects_invalid_bank_sender_id(self) -> None:
+        with patch.dict(os.environ, {"SMS_BANK_SENDERS": "bank sender"}):
+            with self.assertRaises(ValueError):
+                get_sms_bank_senders()
+
+    def test_requires_bank_sender_ids(self) -> None:
+        with patch.dict(os.environ):
+            os.environ.pop("SMS_BANK_SENDERS", None)
+            with self.assertRaises(RuntimeError):
+                get_sms_bank_senders()
 
 
 if __name__ == "__main__":
